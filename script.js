@@ -1,3 +1,5 @@
+var SERVER_URL = "http://127.0.0.1:5000";
+
 var addButton = document.getElementById("add-button");
 addButton.addEventListener("click", addItem);
 
@@ -11,42 +13,38 @@ var sellUsdTransactions = [];
 var buyUsdTransactions = [];
 
 function addItem() {
-    var lbpAmount = lbpAmountInput.value;
-    var usdAmount = usdAmountInput.value;
-    var type = transactiontype.value;
-
-    if (type == "usd-to-lbp" && lbpAmount && usdAmount) {
-        sellUsdTransactions.push(usdAmount / lbpAmount);
-    } else if (type == "lbp-to-usd" && lbpAmount && usdAmount) {
-        buyUsdTransactions.push(lbpAmount / usdAmount);
-    }
-
-    lbpAmountInput.value = "";
-    usdAmountInput.value = "";
-    
-    updateRates();
+  fetch(`${SERVER_URL}/transaction`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      usd_amount: usdAmountInput.value,
+      lbp_amount: lbpAmountInput.value,
+      usd_to_lbp: transactiontype.value == "usd-to-lbp",
+      user_id: null
+    })
+  })
+  .then(response => response.json())
+  .then(() => {
+    fetchRates();
+  });
 }
 
-function updateRates() {
-    if (buyUsdTransactions.length === 0) {
-        buyUsdRate.innerHTML = "Not available yet";
-    } else {
-        var sumBuy = 0;
-        for (var i = 0; i < buyUsdTransactions.length; i++) {
-            sumBuy += buyUsdTransactions[i];
-        }
-        var avgBuy = sumBuy / buyUsdTransactions.length;
-        buyUsdRate.innerHTML = avgBuy.toFixed(2);
+function fetchRates()
+    { fetch(`${SERVER_URL}/exchangeRate`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.usd_to_lbp_rate) {
+                buyUsdRate.innerHTML = data.usd_to_lbp_rate.toFixed(2);
+            } else {
+                buyUsdRate.innerHTML = "Not available yet";
+            }
+            if (data.lbp_to_usd_rate) {
+                sellUsdRate.innerHTML = data.lbp_to_usd_rate.toFixed(2);
+            } else {
+                sellUsdRate.innerHTML = "Not available yet";
+            }
+        });
     }
-
-    if (sellUsdTransactions.length === 0) {
-        sellUsdRate.innerHTML = "Not available yet";
-    } else {
-        var sumSell = 0;
-        for (var j = 0; j < sellUsdTransactions.length; j++) {
-            sumSell += sellUsdTransactions[j];
-        }
-        var avgSell = sumSell / sellUsdTransactions.length;
-        sellUsdRate.innerHTML = avgSell.toFixed(2);
-    }
-}
+fetchRates();
