@@ -1,11 +1,12 @@
 import './App.css';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { AppBar, Toolbar, Snackbar } from '@mui/material';
 import { Typography, Button, Box, Alert } from '@mui/material';
 import UserCredentialsDialog from "./UserCredentialsDialog/UserCredentialsDialog.js";
 import { getUserToken, saveUserToken, clearUserToken } from "./localStorage";
 import { TextField, Select, MenuItem } from "@mui/material";
 import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange';
+import {DataGrid} from '@mui/x-data-grid';
 
 var SERVER_URL = "http://127.0.0.1:5000";
 const States =
@@ -24,7 +25,7 @@ function App() {
   let [authState, setAuthState] = useState(States.PENDING);
   let [calcAmount, setCalcAmount] = useState("");
   let [calcDirection, setCalcDirection] = useState("usd-to-lbp");
-  
+  let [userTransactions, setUserTransactions] = useState([]);
 
   function fetchRates()
     { fetch(`${SERVER_URL}/exchangeRate`)
@@ -45,18 +46,21 @@ function App() {
   useEffect(fetchRates, []);
 
   function addItem() {
-  fetch(`${SERVER_URL}/transaction`, {
-    method: "POST",
-    headers: {
+    const headers = {
       "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      usd_amount: usdInput,
-      lbp_amount: lbpInput,
-      usd_to_lbp: transactionType === "usd-to-lbp",
-      user_id: null
+    };
+    if (userToken) {
+      headers["Authorization"] = `Bearer ${userToken}`;
+    }
+    fetch(`${SERVER_URL}/transaction`, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        usd_amount: usdInput,
+        lbp_amount: lbpInput,
+        usd_to_lbp: transactionType === "usd-to-lbp"
+      })
     })
-  })
     .then(response => response.json())
     .then(() => {
       fetchRates();
@@ -110,6 +114,22 @@ function App() {
 
       return "Rate not available";
   }
+
+const fetchUserTransactions = useCallback(() =>
+      { fetch(`${SERVER_URL}/transaction`, {
+          headers: {
+              Authorization: `bearer ${userToken}`,
+          },
+      })
+          .then((response) => response.json())
+          .then((transactions) => setUserTransactions(transactions));
+      }, [userToken]);
+      useEffect(() =>
+          { if (userToken)
+          {
+              fetchUserTransactions();
+          }
+      }, [fetchUserTransactions, userToken]);
 
   return (
     <div>
@@ -221,7 +241,21 @@ function App() {
 
                   <button id="add-button" className="button" type="button" onClick={addItem}>Add</button>
               </form>
-
+              {userToken && (
+                  <div className="wrapper">
+                      <Typography variant="h5">Your Transactions</Typography>
+                      <DataGrid
+                        rows={userTransactions}
+                        columns={[
+                          { field: "id", headerName: "ID", width: 90 },
+                          { field: "usd_amount", headerName: "USD Amount", width: 150 },
+                          { field: "lbp_amount", headerName: "LBP Amount", width: 150 },
+                          { field: "usd_to_lbp", headerName: "USD to LBP", width: 150 }
+                        ]}
+                        autoHeight
+                      />
+                  </div>
+                )}
           </div>
     </div>
   );
