@@ -4,7 +4,7 @@ import { AppBar, Toolbar, Snackbar } from '@mui/material';
 import { Typography, Button, Box, Alert } from '@mui/material';
 import UserCredentialsDialog from "./UserCredentialsDialog/UserCredentialsDialog.js";
 import { getUserToken, saveUserToken, clearUserToken } from "./localStorage";
-import { TextField, Select, MenuItem } from "@mui/material";
+import { FormControl, InputLabel, TextField, Select, MenuItem } from "@mui/material";
 import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange';
 import {DataGrid} from '@mui/x-data-grid';
 
@@ -178,16 +178,19 @@ const fetchUserTransactions = useCallback(() =>
           </Toolbar>
         </AppBar>
           <div className="header">
-              <h1>Welcome to the LBP Exchange Tracker</h1>
+              <Typography variant="h4" gutterBottom>Welcome to the LBP Exchange Tracker</Typography>
           </div>
 
           <div className="wrapper">
-              <h2>Today's Exchange Rate</h2>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}></Box>
+              <Typography variant="h5" gutterBottom>Today's Exchange Rate</Typography>
               <p>LBP to USD Exchange Rate</p>
-              <h3>
+              <Typography variant="h6">
                 Buy USD: <span id="buy-usd-rate">{buyUsdRate ? buyUsdRate : "Not available yet"}</span>
-              </h3>
-              <h3>Sell USD: <span id="sell-usd-rate">{sellUsdRate ? sellUsdRate : "Not available yet"}</span></h3>  
+              </Typography>
+              <Typography variant="h6">
+                Sell USD: <span id="sell-usd-rate">{sellUsdRate ? sellUsdRate : "Not available yet"}</span>
+              </Typography>
               
               <hr />
               <Typography variant="h5" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -221,25 +224,38 @@ const fetchUserTransactions = useCallback(() =>
 
           </div>
           <div className="wrapper">
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}></Box>
               <h2>Record a recent transaction</h2>
               <form name="transaction-entry">
 
                   <div className="amount-input">
                       <label htmlFor="lbp-amount">LBP Amount</label>
-                      <input id="lbp-amount" type="number" value={lbpInput} onChange={e =>setLbpInput(e.target.value)}/>
+                      <TextField id="lbp-amount" type="number" value={lbpInput} onChange={e =>setLbpInput(e.target.value)}/>
                   </div>
 
                   <div className="amount-input">
                       <label htmlFor="usd-amount">USD Amount</label>
-                      <input id="usd-amount" type="number" value={usdInput} onChange={e =>setUsdInput(e.target.value)}/>
+                      <TextField id="usd-amount" type="number" value={usdInput} onChange={e =>setUsdInput(e.target.value)}/>
                   </div>
 
-                  <select id="transaction-type" value={transactionType} onChange={e => setTransactionType(e.target.value)}>
-                      <option value="usd-to-lbp">USD to LBP</option>
-                      <option value="lbp-to-usd">LBP to USD</option>
-                  </select>
+                  <FormControl fullWidth margin="normal">
+                    <InputLabel>Transaction Type</InputLabel>
+                    <Select
+                      value={transactionType}
+                      label="Transaction Type"
+                      onChange={e => setTransactionType(e.target.value)}
+                    >
+                      <MenuItem value="usd-to-lbp">USD to LBP</MenuItem>
+                      <MenuItem value="lbp-to-usd">LBP to USD</MenuItem>
+                    </Select>
+                  </FormControl>
 
-                  <button id="add-button" className="button" type="button" onClick={addItem}>Add</button>
+                  <Button
+                    variant="contained"
+                    color="primary"
+                    fullWidth
+                    sx={{ marginTop: 2 }} 
+                    onClick={addItem}>Add</Button>
               </form>
               {userToken && (
                   <div className="wrapper">
