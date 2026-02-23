@@ -1,13 +1,26 @@
 import './App.css';
 import { useState, useEffect } from "react";
+import { AppBar, Toolbar, Snackbar } from '@mui/material';
+import { Typography, Button, Box, Alert } from '@mui/material';
+import UserCredentialsDialog from "./UserCredentialsDialog/UserCredentialsDialog.js";
+import { getUserToken, saveUserToken, clearUserToken } from "./localStorage";
 
 var SERVER_URL = "http://127.0.0.1:5000";
+const States =
+{ PENDING: "PENDING",
+USER_CREATION: "USER_CREATION",
+USER_LOG_IN: "USER_LOG_IN",
+USER_AUTHENTICATED: "USER_AUTHENTICATED",
+};
 function App() {
   let [buyUsdRate, setBuyUsdRate] = useState(null);
   let [sellUsdRate, setSellUsdRate] = useState(null);
   let [lbpInput, setLbpInput] = useState("");
   let [usdInput, setUsdInput] = useState("");
   let [transactionType, setTransactionType] = useState("usd-to-lbp");
+  let [userToken, setUserToken] = useState(getUserToken());
+  let [authState, setAuthState] = useState(States.PENDING);
+  
 
   function fetchRates()
     { fetch(`${SERVER_URL}/exchangeRate`)
@@ -45,8 +58,86 @@ function App() {
     fetchRates();
   });
 }
+
+function login(username, password) {
+    return fetch(`${SERVER_URL}/authentication`,
+        { method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body:
+          JSON.stringify({ user_name: username,
+          password: password,
+          }),
+        })
+          .then((response) => response.json())
+          .then((body) =>
+            { setAuthState(States.USER_AUTHENTICATED);
+            setUserToken(body.token); 
+            saveUserToken(body.token);
+        });
+}
+
+function createUser(username, password)
+  { return fetch(`${SERVER_URL}/user`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body:
+      JSON.stringify({ user_name: username,
+      password: password,
+    }),
+    }).then((response) => login(username, password));
+  }
+  function logout() { setUserToken(null); clearUserToken(); setAuthState(States.PENDING); }
+
   return (
     <div>
+        <UserCredentialsDialog
+            open={authState === States.USER_CREATION}
+            onClose={() => setAuthState(States.PENDING)}
+            onSubmit={(username, password) =>
+              createUser(username, password)
+            }
+            title="Register"
+            submitText="Register"
+        />
+          <UserCredentialsDialog
+            open={authState === States.USER_LOG_IN}
+            onClose={() => setAuthState(States.PENDING)}
+            onSubmit={(username, password) =>
+              login(username, password)
+            }
+            title="Login"
+            submitText="Login"
+        />
+        <Snackbar
+          elevation={6}
+          variant="filled"
+          open={authState === States.USER_AUTHENTICATED}
+          autoHideDuration={2000}
+          onClose={() => setAuthState(States.PENDING)}
+        >
+          <Alert severity="success">Success</Alert>
+        </Snackbar>
+        <AppBar position="static">
+          <Toolbar>
+            <Typography variant="h5">LBP-USD Exchange Tracker Application</Typography>
+            <Box sx={{ marginLeft: 110}} />
+            {userToken !== null ? (
+              <Button color="inherit" onClick={logout}>
+                Logout
+              </Button>
+              ) : (
+            <div>
+                <Button color="inherit" onClick={() => setAuthState(States.USER_CREATION)}>Register</Button>
+                <Button color="inherit" onClick={() => setAuthState(States.USER_LOG_IN)}>Login</Button>
+            </div>
+            )}
+            {/* classes={{ root: "nav"}} */}
+          </Toolbar>
+        </AppBar>
           <div className="header">
               <h1>Welcome to the LBP Exchange Tracker</h1>
           </div>
