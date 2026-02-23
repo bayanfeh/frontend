@@ -4,6 +4,8 @@ import { AppBar, Toolbar, Snackbar } from '@mui/material';
 import { Typography, Button, Box, Alert } from '@mui/material';
 import UserCredentialsDialog from "./UserCredentialsDialog/UserCredentialsDialog.js";
 import { getUserToken, saveUserToken, clearUserToken } from "./localStorage";
+import { TextField, Select, MenuItem } from "@mui/material";
+import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange';
 
 var SERVER_URL = "http://127.0.0.1:5000";
 const States =
@@ -20,6 +22,8 @@ function App() {
   let [transactionType, setTransactionType] = useState("usd-to-lbp");
   let [userToken, setUserToken] = useState(getUserToken());
   let [authState, setAuthState] = useState(States.PENDING);
+  let [calcAmount, setCalcAmount] = useState("");
+  let [calcDirection, setCalcDirection] = useState("usd-to-lbp");
   
 
   function fetchRates()
@@ -53,44 +57,59 @@ function App() {
       user_id: null
     })
   })
-  .then(response => response.json())
-  .then(() => {
-    fetchRates();
-  });
-}
-
-function login(username, password) {
-    return fetch(`${SERVER_URL}/authentication`,
-        { method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body:
-          JSON.stringify({ user_name: username,
-          password: password,
-          }),
-        })
-          .then((response) => response.json())
-          .then((body) =>
-            { setAuthState(States.USER_AUTHENTICATED);
-            setUserToken(body.token); 
-            saveUserToken(body.token);
-        });
-}
-
-function createUser(username, password)
-  { return fetch(`${SERVER_URL}/user`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body:
-      JSON.stringify({ user_name: username,
-      password: password,
-    }),
-    }).then((response) => login(username, password));
+    .then(response => response.json())
+    .then(() => {
+      fetchRates();
+    });
   }
+
+  function login(username, password) {
+      return fetch(`${SERVER_URL}/authentication`,
+          { method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body:
+            JSON.stringify({ user_name: username,
+            password: password,
+            }),
+          })
+            .then((response) => response.json())
+            .then((body) =>
+              { setAuthState(States.USER_AUTHENTICATED);
+              setUserToken(body.token); 
+              saveUserToken(body.token);
+          });
+  }
+
+  function createUser(username, password)
+    { return fetch(`${SERVER_URL}/user`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body:
+        JSON.stringify({ user_name: username,
+        password: password,
+      }),
+      }).then((response) => login(username, password));
+  }
+
   function logout() { setUserToken(null); clearUserToken(); setAuthState(States.PENDING); }
+
+  function calculateExchange() {
+    if (!calcAmount) return "";
+
+    if (calcDirection === "usd-to-lbp" && buyUsdRate) {
+      return calcAmount * buyUsdRate;
+    }
+
+    if (calcDirection === "lbp-to-usd" && sellUsdRate) {
+      return calcAmount * sellUsdRate;
+    }
+
+      return "Rate not available";
+  }
 
   return (
     <div>
@@ -151,7 +170,37 @@ function createUser(username, password)
               <h3>Sell USD: <span id="sell-usd-rate">{sellUsdRate ? sellUsdRate : "Not available yet"}</span></h3>  
               
               <hr />
+              <Typography variant="h5" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                <CurrencyExchangeIcon />
+                Currency Calculator
+              </Typography>
+              <h2>Currency Calculator</h2>
 
+              <TextField
+                fullWidth
+                label="Enter Amount"
+                type="number"
+                value={calcAmount}
+                onChange={(e) => setCalcAmount(e.target.value)}
+                sx={{ marginBottom: 2 }}
+              />
+
+              <Select
+                fullWidth
+                value={calcDirection}
+                onChange={(e) => setCalcDirection(e.target.value)}
+                sx={{ marginBottom: 1 }}
+              >
+                <MenuItem value="usd-to-lbp">USD → LBP</MenuItem>
+                <MenuItem value="lbp-to-usd">LBP → USD</MenuItem>
+              </Select>
+
+              <Typography variant="h6">
+                Result: {calculateExchange()}
+              </Typography>
+
+          </div>
+          <div className="wrapper">
               <h2>Record a recent transaction</h2>
               <form name="transaction-entry">
 
